@@ -10,7 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Unzip project
-        run: unzip -o not-boring-calculator-apk-builder.zip
+        run: |
+          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          echo "Unzipping: $ZIP_FILE"
+          unzip -o "$ZIP_FILE"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
