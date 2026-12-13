@@ -1,8 +1,11 @@
-name: Build APK
+name: Build & Release APK
 on:
   workflow_dispatch:
   push:
     branches: [ main ]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -22,9 +25,13 @@ jobs:
         with:
           gradle-version: 8.9
       - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
+        run: |
+          gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk NotBoringStudio-v2.0.0.apk
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: NotBoringStudio-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          tag_name: v2.0.0
+          name: Not Boring Studio v2.0.0
+          files: NotBoringStudio-v2.0.0.apk
           
