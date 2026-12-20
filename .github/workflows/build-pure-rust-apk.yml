@@ -7,7 +7,6 @@ on:
 
 jobs:
   build-pure-rust-apk:
-    if: ${{ hashFiles('anodix-calc-v3.0.0-pure-rust-apk-builder.zip') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
