@@ -7,15 +7,23 @@ on:
 
 jobs:
   build-pure-rust-apk:
+        if: ${{ hashFiles('rust-src-b64.txt') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack Pure Rust Project
+      - name: Unpack Pure Rust v3.0.0 source and generate glyphs + icons
+        shell: bash
         run: |
           rm -rf rust_app
-          unzip -o anodix-calc-v3.0.0-pure-rust-apk-builder.zip -d rust_app
+          mkdir -p rust_app
+          base64 -d rust-src-b64.txt | xz -dc > rust_src.zip
+          unzip -q -o rust_src.zip -d rust_app
+          pip3 install -q pillow shapely
+          python3 rust_app/_gen_assets.py
+          rm -f rust_app/_gen_assets.py rust_src.zip
+
 
       - name: Set up Rust + Android ARM64 target
         uses: dtolnay/rust-toolchain@stable
