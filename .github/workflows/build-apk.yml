@@ -1,0 +1,178 @@
+name: Build Anodix Calc v2.6.0 APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Rebrand to Anodix Calc v2.6.0 and update icons
+        shell: bash
+        run: |
+          SETTINGS_PATH=$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
+          PROJECT_DIR=$(dirname "$SETTINGS_PATH")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          base64 -d << 'EOF_ICON' > anodix_icon.jpg
+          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
+          zl0R2+QMn9OpXdO9VSoqet0npU6TaeEk03juOXXVKpb150KmGvTlqyw3No79PqaL/Y5b+mrs43fZUx4lSHizrc62LEu351q9hLkI
+          n1Rbl421XsHyAfczqj+Sum/i1tyxOSyOv52Rw0S038WtuWJyCZ50cNVMSnuL4FFLcXwPRlfEsiUotiB9XEBCAEE/QkBPcQfVjuOz
+          6Pauro6ow+CuOWZxiPAdczDqYZj28Pgq/LMzXw1S4zXf9PU7J8oqGr+nVOzfKImbZNwDRYiGW8gyKE3TqRnHDGMlJddPE63o/wBJ
+          mcVnSr2ltkChfW0qnTIuVRwlCTSTWK3rYjj8ZFsJJbcEzlv6W3f74y6LOors52vUGTdKeXqUE55p264/PM+Y+5Z6Y8qLBTzbt4r5
+          eZ5KhVXEi2NVYcBxz6XZjh0ddVPMPYVLTJdpfjZDt1/OkXrTJX/Y9v3aR46VfDZiMq/Eye3R9VSvVU/zHn/r2E9Mtb9kW3dpFNbT
+          PcJYxyNbP+dI8i+SNm9Adbqk9uif1Pg6qn+Y8vVF5pmv5p6mb1vJ/LTNfyjpdyxJtRzUoy6vT58x51dYWVTW3rEsel2vsnXVR8Uw
+          9B0s6vLHY13nDTtc37K3aq9OnVb1msdiT2ye14Rim2zhGX7qhd5ZvLq2hKFCrWlKlGXolHHZj1cMMT5+tg9mHUC3rHdY01FmMUQ5
+          b2oru9xk8RkVrYMmdLwWJguMPI1XsHyAQty/O1XD2j5CjaM71+SGk8PW1ryxOOyOzZ3L8jtJ/FbX7UTjMjzo4aqYlPcXwKKe4vgb
+          ZXRLYlUSyJR9QhAEERJ7gi1NwH1E9x1PMeeGaFsn7nW5ZnLI8B0zM2WGa1qvg63LIzW1S5TX9Pn2T5RRq/p8+yfKKbZEZC7woBos
+          dMRIZEFkZDKRXiFEwLVIZT2byoKGBapB1itExGBZrcRFJiIIwLEwpvERMZFDoKYq6gUyh8WLXfnep2D5ApiV353qdg+QDcc7/wC5
+          ul/C2v2onGJcJ2nO/wDuapfwlr9qJxaXCedHDVTEp7i+BRS3F8D0ZWxLYlcEWRA+mQDI2QHEWW4Is3sA+qnsOk5nvDNW2fFTq8sj
+          msTouaksM1aPyVTlkZr4apcxrenz7J8oqY9b02fHrPlENsmQVgKgoB0wp7RUwoB0EVBRAyYwq2IJQ2IUKhgCFCpjLcAy2joriMA6
+          ChIjAOiuu/6Cp2L5A4iV2uk1MfavkA3jPBfkZpfwtrywOLS4TtWeezQ3TXxW15YHFJHnbarYlLcXwKKS2F8D0ZXRLIlUS2IH0mBh
+          wABOAEtwRZbiD6mOCOpaPaNleaPq1ercwp1aTr0UpPD8bDGPb1kckvK6jHVT2mPaZZubalVtYVpRo1ZKTWOzWWwzVGYWJwyastap
+          KWGGLbw4hVifQyZkDLGUbard2dGNVR/GlTclFy6sW9mPUPm1XVpVZUqtrc06kXhKLpPFdosVRJiVgSnpr9xuO5S5hlUfuNfuUuYq
+          LUMinpj9xr9ylzDKp8DX7jLmAuRCpVH7jcdxlzD9MfuFx3GXMBYtwSvXlwW9z3CfMMpT97XXcJ8wyH3BEUp+9rvvefMHWn72u+95
+          8wyHDETWn72u+958xNeXva773nzDItQyKVVl72u+9p8w3TmvWt53tPmGRcHhKOnv3rev6NPmDGvL3ne96z5gLlxFV5GboOFNOU54
+          Qilwt7ECpWrKDlGwvmlx0JRXbZvWgvJ2TMo5w/hLLVSDlavWtrb/AAqXt5N78OBEmqIhYjMsLPy8nRzElkupFxcVRopNe1a8E5LN
+          bzrGm3LOT8tZdVtkdwnYWmK6bHdWqP0UlxxW5Ph2s5Xc03CTJRHwtU/L59LcXQKaW4vibZWwLIlcSyO8D6IAsBBOsCW4YDAwryrL
+          Wae8wpy2mffUdda0djR817JYPZ1wNhzezwy1kWi7e3q061s/0VaOKXWe9chJ5wqrVlVqWj15PF4VPuNfTS4UBzXGTbC5lsKzhgvW
+          k+6LmD5YoL1pPui5jXNdA1xtgy2Xyyw95z7r9wY5zwj6yn3X7jWdZAcxtgy2xZ2U16xn3X7h4Z4wj7Hz7t9xp+sHWG2DMt2hnxGP
+          sbPu/wBw6z+S9jKnfH3Gi6xMeqTZBulvq0gJexk++PuGWkNfsqffPimg4k1hshd0t+80TD2Kn3z4oy0jL9lT758U59iHEbIN0uge
+          aMsPzTPvnxSeaP8A6TPvnxTn2sHEbIN0ugrSOv2RLvnxSPSR/pMu+fFOfYkxGyDdLecoZ/eS7eVH8FYKSwxlXx/6PgQyvc6k6dOo
+          6NOp6OMJNay4n1D4uIYzwLFMQkzMtotrlVIJNmHlhQp286j4sF1Wz5tveKltlIqvrypdyWK1acd0f+yoqpLYi6JVDcWxKLIlkd4k
+          SyIH0CEZGBN5EALIFqLFGBdUFLHYj6DKqkcSj4lS21dyKnTw4D7FWniY86XUA+fqdQmp1DLdMWUCDG1CKBfqdQmqBTqImqi3VIog
+          VaiDqos1SOIFWqiahbqk1eoBXqomqizV6hNV8RRXqojiizVJqkFeqiaqLNUOAFer1CaqLMCYAIkkQZomriUGBdESnEtigHiWREii
+          xIDOZAIhAeAgMQgQWQ2IGBVJYlUol7EkgMaUStwMqSEcQMZxFcDIaF1QKNQmqXaoMAKdUmqXapNUCrVBqluAdUop1A6uwtcQYAVa
+          pFEt1Q4cJBVqg1S3VJqgVapNUt1SaoFWqFQLMA4AKolkURIZIoMUMgIZLED/2Q==
+          EOF_ICON
+          python3 -c "import PIL" 2>/dev/null || pip3 install -q pillow
+          python3 - "$PROJECT_DIR" << 'EOF_PATCH'
+          import os, re, sys
+          from PIL import Image, ImageDraw
+          root = sys.argv[1]
+          def patch(rel, fn):
+              p = os.path.join(root, rel)
+              if os.path.exists(p):
+                  with open(p, "r", encoding="utf-8") as f: s = f.read()
+                  s = fn(s)
+                  with open(p, "w", encoding="utf-8") as f: f.write(s)
+          patch("app/src/main/AndroidManifest.xml", lambda s: re.sub(r'android:label="[^"]+"', 'android:label="Anodix Calc"', s))
+          patch("settings.gradle.kts", lambda s: re.sub(r'rootProject\.name\s*=\s*"[^"]+"', 'rootProject.name = "AnodixCalc"', s))
+          patch("app/build.gradle.kts", lambda s: re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "2.6.0"', re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 16', s)))
+          patch("app/src/main/assets/index.html", lambda s: (
+              s.replace("<title>(Not Boring) Calculator — Studio Edition</title>", "<title>Anodix Calc — 3D Studio</title>")
+               .replace(">(Not Boring) Calc</div>", ">Anodix Calc</div>")
+               .replace("desc: 'Standard 4×5 Not Boring layout'", "desc: 'Standard 4×5 Anodix layout'")
+               .replace("showEggToast('100% NOT BORING · ADITYA MISHRA')", "showEggToast('ANODIX STUDIO · ADITYA MISHRA')")
+          ))
+          img = Image.open("anodix_icon.jpg").convert("RGBA")
+          for folder, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
+              d = os.path.join(root, "app/src/main/res", folder)
+              os.makedirs(d, exist_ok=True)
+              sq = img.resize((sz, sz), Image.LANCZOS)
+              sq.save(os.path.join(d, "ic_launcher.png"), optimize=True)
+              mask = Image.new("L", (sz, sz), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, sz, sz), fill=255)
+              rd = Image.new("RGBA", (sz, sz), (0, 0, 0, 0))
+              rd.paste(sq, (0, 0), mask)
+              rd.save(os.path.join(d, "ic_launcher_round.png"), optimize=True)
+          fg_dir = os.path.join(root, "app/src/main/res/drawable-nodpi")
+          os.makedirs(fg_dir, exist_ok=True)
+          canvas = Image.new("RGBA", (432, 432), (22, 23, 26, 255))
+          inner = int(432 * 0.72)
+          off = (432 - inner) // 2
+          canvas.paste(img.resize((inner, inner), Image.LANCZOS), (off, off))
+          canvas.save(os.path.join(fg_dir, "ic_launcher_foreground.png"), optimize=True)
+          EOF_PATCH
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build Debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnodixCalc-v2.6.0-debug-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Decode Release Keystore
+        if: ${{ vars.ENABLE_RELEASE_BUILD == 'true' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ github.workspace }}/release.keystore"
+
+      - name: Build Signed Release APK
+        if: ${{ vars.ENABLE_RELEASE_BUILD == 'true' }}
+        working-directory: ${{ env.PROJECT_DIR }}
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: gradle assembleRelease --no-daemon
+
+      - name: Upload Signed Release APK Artifact
+        if: ${{ vars.ENABLE_RELEASE_BUILD == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: AnodixCalc-v2.6.0-release-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/app-release.apk
