@@ -27,8 +27,6 @@ jobs:
 
       - name: Build libanodix_calc.so for arm64-v8a
         working-directory: rust_app
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
         run: |
           mkdir -p app/src/main/jniLibs
           cargo ndk -p 26 -t arm64-v8a -o app/src/main/jniLibs build --release
