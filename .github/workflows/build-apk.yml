@@ -12,12 +12,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Rebrand to Anodix Calc v2.6.0 and update icons
+      - name: Unpack source, rebrand to Anodix Calc v2.6.0, and update icons
         shell: bash
         run: |
-          SETTINGS_PATH=$(find . -maxdepth 4 -name "settings.gradle.kts" | head -n 1)
-          PROJECT_DIR=$(dirname "$SETTINGS_PATH")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           base64 -d << 'EOF_ICON' > anodix_icon.jpg
           /9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0d
           Hx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4e
@@ -93,16 +90,74 @@ jobs:
           pFEt1Q4cJBVqg1S3VJqgVapNUt1SaoFWqFQLMA4AKolkURIZIoMUMgIZLED/2Q==
           EOF_ICON
           python3 -c "import PIL" 2>/dev/null || pip3 install -q pillow
-          python3 - "$PROJECT_DIR" << 'EOF_PATCH'
-          import os, re, sys
+          python3 - << 'EOF_PREP'
+          import os, re, io, glob, base64, zipfile, tarfile
           from PIL import Image, ImageDraw
-          root = sys.argv[1]
+
+          def find_gradle_root():
+              for dp, dirs, fns in os.walk("."):
+                  dirs[:] = [d for d in dirs if d != ".git"]
+                  if "settings.gradle.kts" in fns or "settings.gradle" in fns:
+                      return dp
+              return None
+
+          root = find_gradle_root()
+          if not root:
+              os.makedirs("app_src", exist_ok=True)
+              for zp in glob.glob("**/*.zip", recursive=True):
+                  try:
+                      with zipfile.ZipFile(zp) as z:
+                          if any("settings.gradle" in n for n in z.namelist()):
+                              z.extractall("app_src")
+                              break
+                  except Exception:
+                      pass
+              root = find_gradle_root()
+
+          if not root:
+              os.makedirs("app_src", exist_ok=True)
+              for wf in sorted(glob.glob(".github/workflows/*.yml") + glob.glob(".github/workflows/*.yaml")):
+                  if os.path.basename(wf) == "build-apk.yml":
+                      continue
+                  txt = open(wf, "r", encoding="utf-8", errors="ignore").read()
+                  for magic, kind in [("UEsDB", "zip"), ("H4sI", "tgz")]:
+                      m = re.search(rf'^[ \t]*({magic}[A-Za-z0-9+/=\r\n \t]+)', txt, re.M)
+                      if not m:
+                          continue
+                      lines = []
+                      for ln in m.group(1).splitlines():
+                          s = ln.strip()
+                          if re.fullmatch(r'[A-Za-z0-9+/=]{4,}', s):
+                              lines.append(s)
+                          else:
+                              break
+                      raw = base64.b64decode("".join(lines))
+                      if kind == "zip":
+                          with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                              z.extractall("app_src")
+                      else:
+                          with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as t:
+                              t.extractall("app_src")
+                      root = find_gradle_root()
+                      if root:
+                          break
+                  if root:
+                      break
+
+          if not root:
+              raise RuntimeError("Could not locate Android Gradle project in repo or existing workflows")
+
+          print("FOUND_PROJECT_DIR:", root)
+          with open(os.environ["GITHUB_ENV"], "a") as ef:
+              ef.write(f"PROJECT_DIR={root}\n")
+
           def patch(rel, fn):
               p = os.path.join(root, rel)
               if os.path.exists(p):
                   with open(p, "r", encoding="utf-8") as f: s = f.read()
                   s = fn(s)
                   with open(p, "w", encoding="utf-8") as f: f.write(s)
+
           patch("app/src/main/AndroidManifest.xml", lambda s: re.sub(r'android:label="[^"]+"', 'android:label="Anodix Calc"', s))
           patch("settings.gradle.kts", lambda s: re.sub(r'rootProject\.name\s*=\s*"[^"]+"', 'rootProject.name = "AnodixCalc"', s))
           patch("app/build.gradle.kts", lambda s: re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "2.6.0"', re.sub(r'versionCode\s*=\s*\d+', 'versionCode = 16', s)))
@@ -112,6 +167,7 @@ jobs:
                .replace("desc: 'Standard 4×5 Not Boring layout'", "desc: 'Standard 4×5 Anodix layout'")
                .replace("showEggToast('100% NOT BORING · ADITYA MISHRA')", "showEggToast('ANODIX STUDIO · ADITYA MISHRA')")
           ))
+
           img = Image.open("anodix_icon.jpg").convert("RGBA")
           for folder, sz in [("mipmap-mdpi",48),("mipmap-hdpi",72),("mipmap-xhdpi",96),("mipmap-xxhdpi",144),("mipmap-xxxhdpi",192)]:
               d = os.path.join(root, "app/src/main/res", folder)
@@ -130,7 +186,7 @@ jobs:
           off = (432 - inner) // 2
           canvas.paste(img.resize((inner, inner), Image.LANCZOS), (off, off))
           canvas.save(os.path.join(fg_dir, "ic_launcher_foreground.png"), optimize=True)
-          EOF_PATCH
+          EOF_PREP
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
